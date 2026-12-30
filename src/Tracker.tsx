@@ -19,6 +19,7 @@ function outlook(j: Job) {
 export default function Tracker({ uid }: { uid: string }) {
   const [jobs, setJobs] = useState<Job[] | null>(null);
   const [msg, setMsg] = useState('');
+  const [find, setFind] = useState('');
   const path = `users/${uid}/applications`;
   useEffect(() => onSnapshot(collection(db, path),
     s => setJobs(s.docs.map(d => ({ id: d.id, ...d.data() }) as Job)),
@@ -55,13 +56,14 @@ export default function Tracker({ uid }: { uid: string }) {
       </form>
       <p role="status">{msg}</p>
       {jobs === null ? <p>Loading applications…</p> : jobs.length === 0 ? <p>No jobs yet. Add your first one above.</p> : <>
-        <p>{STATUSES.map(s => `${s}: ${jobs.filter(j => j.status === s).length}`).join(' · ')}</p>
+        <div className="stats">{STATUSES.map(s => <div key={s} data-s={s}><b>{jobs.filter(j => j.status === s).length}</b>{s}</div>)}</div>
+        <input type="search" aria-label="Search applications" placeholder="Search company or role" value={find} onChange={e => setFind(e.target.value)} />
         <div className="scroll"><table>
           <thead><tr><th>Company</th><th>Role</th><th>Status</th><th>Applied</th><th>Likely scenario</th><th>ATS</th><th>Action</th></tr></thead>
-          <tbody>{jobs.map(j => <tr key={j.id}>
+          <tbody>{jobs.filter(j => `${j.company} ${j.role}`.toLowerCase().includes(find.toLowerCase())).map(j => <tr key={j.id}>
             <td>{j.url.startsWith('http') ? <a href={j.url} target="_blank" rel="noreferrer">{j.company}</a> : j.company}</td>
             <td>{j.role}</td>
-            <td><select aria-label={`Status for ${j.role} at ${j.company}`} value={j.status} onChange={e => setStatus(j, e.target.value)}>{STATUSES.map(s => <option key={s}>{s}</option>)}</select></td>
+            <td><select className="pill" data-s={j.status} aria-label={`Status for ${j.role} at ${j.company}`} value={j.status} onChange={e => setStatus(j, e.target.value)}>{STATUSES.map(s => <option key={s}>{s}</option>)}</select></td>
             <td>{j.appliedAt ? new Intl.DateTimeFormat().format(j.appliedAt) : '-'}</td>
             <td>{outlook(j)}</td>
             <td>{j.score ?? '-'}{j.resume && <details><summary>Resume</summary><pre>{j.resume}</pre></details>}</td>
